@@ -14,7 +14,7 @@ tags: [technology, life]
 
 <!-- Post Metadata -->
 <div class="post-meta">
-  <span>July 01, 2025</span> &nbsp;•&nbsp;
+  <span>February 15, 2026</span> &nbsp;•&nbsp;
   <span class="post-tags">
     {% for tag in page.tags %}
       <span class="pill post-tag" data-tag="{{ tag }}">{{ tag }}</span>
@@ -33,13 +33,13 @@ tags: [technology, life]
 
 2026 marked a lotta firsts for me in the world of AI:
 
-<h2>Outsourced Logic</h2>
+<h3>Outsourced Logic</h3>
 For one, it is the year I finally admitted to myself that I may never write another line of code from scratch again. I spent most of 2024 fighting to start coding on my own, only using AI when it was a particularly long task or at a problem that I was completely stuck on. Somewhere along the way though, I threw in the towel and decided to start any coding-related task I had with an LLM prompt. Not that I don't know what I'm doing, though. I spent most of the last 2 years of my undergrad coding in C, days when StackOverflow or some other obscure corner of the internet was my only hope of getting an update to an error. In my current job however, I realized that on the occasions that I _am_ required to code, an AI-generated code will do the job well enough (and _much_ faster) as long as I understand enough to debug it. It may not be the most optimized, but writing performance optimized code no longer affects my job anymore, thankfully.
 
-<h2>Daddy Gemini Told Me, So It’s True</h2>
+<h3>Daddy Gemini Told Me, So It’s True</h3>
 I think we're approaching something I like calling the "Looks Legit to Me" era, the point of blind trust where we stop fact-checking AI-generated results, and assume all responses to be accurate by default. Just reading the AI response to each Google search result satisfies most people, and no one bothers to look deeper or verify sources anymore.
 
-<h2>Fingers Lie Now :(</h2>
+<h3>Fingers Lie Now :(</h3>
 Another shift this year was losing the ability to distinguish an AI-generated image from a real image. Up to this point, I was fairly confident in my ability to recognize the presence of AI in an image. The era of looking at people's fingers in a picture to determine this eclipsed sometime in 2024 or early 2025, but there were still a few dead giveaways - maybe text, positioning of body parts, shadows, etc. But lately, the only way I've been able to tell whether an image is AI from an Instagram post is by going through the comments and relying on those with better eye for AI (<i>A-Eye</i>, if I may). 
 Recently, I came across a purportedly AI-generated photo taken on the night of Super Bowl LX. Despite people online flagging multiple things that were seemingly wrong with the picture, I still couldn't confidently decide whether it was AI-generated or not.
 
@@ -50,7 +50,7 @@ Recently, I came across a purportedly AI-generated photo taken on the night of S
 
 <hr style="margin: 3em 0;" />
 
-<h2>"Wow, is this photo unedited?"</h2>
+<h3>"Wow, is this photo unedited?"</h3>
 One favorite self-conflict I keep coming back to is,
 
 "What is a photo?"
