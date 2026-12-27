@@ -33,7 +33,7 @@ permalink: /photography/
   </div>
 
   <!-- 4 -->
-  <div class="photo-item" data-title="Empire State from the Empire State" data-description="One of my favorite sunets.<br><i>Samsung Galaxy M30s</i>">
+  <div class="photo-item" data-title="Empire State from the Empire State" data-description="One of my favorite sunsets.<br><i>Samsung Galaxy M30s</i>">
     <img src="/images/photography/photo4.jpg" alt="Photo 4" />
     <div class="photo-caption">NYC from the Edge</div>
   </div>
@@ -347,4 +347,3 @@ permalink: /photography/
   .photo-modal .next{top:48%;font-size:3.2rem;}
 }
 </style>
-
