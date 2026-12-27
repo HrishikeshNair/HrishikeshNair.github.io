@@ -21,19 +21,29 @@ permalink: /projects/
 {% assign projects = site.projects | sort: 'date' | reverse %}
 <ul class="blog-list">
   {% for project in projects %}
+    {% comment %} The title only becomes a link once the project's page exists (or it points somewhere external). {% endcomment %}
+    {% assign app_file = project.link | append: 'index.html' %}
+    {% assign app_found = site.static_files | where: "path", app_file | first %}
     {% if project.external_url %}
-      {% assign link = project.external_url %}
+      {% assign live_link = project.external_url %}
+    {% elsif app_found %}
+      {% assign live_link = project.link %}
     {% else %}
-      {% assign link = project.url | relative_url %}
+      {% assign live_link = nil %}
     {% endif %}
     <li class="blog-preview" data-tags="{{ project.tags | join: ' ' }}">
-      <a href="{{ link }}">
-        <div class="title-row">
-          <h2 class="blog-title">{{ project.title }}</h2>
+      <div class="title-row">
+        {% if live_link %}
+          <h2 class="blog-title"><a href="{{ live_link }}">{{ project.title }}</a></h2>
           <span class="blog-meta">{{ project.date | date: "%b %d, %Y" }}</span>
-        </div>
-        <p class="blog-snippet">{{ project.description }}</p>
-      </a>
+        {% else %}
+          <h2 class="blog-title project-soon">{{ project.title }}</h2>
+          <span class="blog-meta">Coming soon</span>
+        {% endif %}
+      </div>
+      <div class="project-body">
+        {{ project.content }}
+      </div>
 
       <!-- Tag pills (clickable) -->
       <div class="tag-pills">
@@ -44,6 +54,11 @@ permalink: /projects/
     </li>
   {% endfor %}
 </ul>
+
+<style>
+  .project-body p { margin: 0.6em 0; line-height: 1.6; }
+  .blog-title.project-soon { text-decoration: none; }
+</style>
 
 <!-- Project Filter Script -->
 <script>
