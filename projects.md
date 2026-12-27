@@ -5,7 +5,7 @@ permalink: /projects/
 ---
 
 <h1 style="text-align: center;">Projects</h1>
-<p class="subheading" style="text-align: center;">Things I've built, mostly with an LLM doing the actual coding (I just handled the font sizes).</p>
+<p class="subheading" style="text-align: center;">Things I've built.</p>
 
 <!-- Search Bar -->
 <div class="blog-search">
