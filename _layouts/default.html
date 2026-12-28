@@ -4,6 +4,20 @@
     <title>{{ page.title | default: "Hrishikesh's Blog" }}</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <!-- Description and link previews (WhatsApp, LinkedIn, X) -->
+    {% assign meta_desc = page.tagline | default: page.description | default: site.description %}
+    <meta name="description" content="{{ meta_desc | escape }}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="{{ site.title | escape }}" />
+    <meta property="og:title" content="{{ page.title | default: site.title | escape }}" />
+    <meta property="og:description" content="{{ meta_desc | escape }}" />
+    <meta property="og:url" content="{{ page.url | absolute_url }}" />
+    {% if page.image %}{% assign og_img = site.static_files | where: "path", page.image | first %}{% if og_img %}
+    <meta property="og:image" content="{{ page.image | absolute_url }}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {% endif %}{% endif %}
 
     <!-- Stylesheets -->
     <link rel="stylesheet" href="/assets/css/main.css" />
@@ -29,9 +43,9 @@
       <ul>
         <li><a href="{{ '/' | relative_url }}" class="{% if page.url == '/' %}active{% endif %}">Home</a></li>
         <li><a href="{{ '/about/' | relative_url }}" class="{% if page.url == '/about/' %}active{% endif %}">About</a></li>
-        <li><a href="{{ '/photography/' | relative_url }}" class="{% if page.url == '/photography/' %}active{% endif %}">Photography</a></li>
+		<li><a href="{{ '/photography/' | relative_url }}" class="{% if page.url == '/photography/' %}active{% endif %}">Photography</a></li>
         <li><a href="{{ '/blog/' | relative_url }}" class="{% if page.url == '/blog/' %}active{% endif %}">Blog</a></li>
-		<li><a href="{{ '/projects/' | relative_url }}" class="{% if page.url == '/projects/' %}active{% endif %}">Projects</a></li>
+        <li><a href="{{ '/projects/' | relative_url }}" class="{% if page.url == '/projects/' %}active{% endif %}">Projects</a></li>
         <li><a href="{{ '/contact/' | relative_url }}" class="{% if page.url == '/contact/' %}active{% endif %}">Contact</a></li>
       </ul>
     </nav>
@@ -62,15 +76,15 @@
     <script src="/assets/js/breakpoints.min.js"></script>
     <script src="/assets/js/util.js"></script>
     <script src="/assets/js/main.js"></script>
+	
+	
+	<!-- Lightbox Script -->
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/glightbox/3.2.0/css/glightbox.min.css" />
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/glightbox/3.2.0/js/glightbox.min.js"></script>
+	<script>
+	  const lightbox = GLightbox({ selector: '.lightbox' });
+	</script>
 
-
-    <!-- Lightbox Script -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/glightbox/3.2.0/css/glightbox.min.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/glightbox/3.2.0/js/glightbox.min.js"></script>
-    <script>
-      const lightbox = GLightbox({ selector: '.lightbox' });
-    </script>
-
-
+	
   </body>
 </html>

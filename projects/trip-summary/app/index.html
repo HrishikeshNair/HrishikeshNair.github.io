@@ -121,6 +121,10 @@ details ol { margin: 6px 0 0; padding-left: 20px; color: var(--ink-2); }
 details ol li { margin-bottom: 6px; }
 details p { color: var(--ink-2); font-size: 14px; margin: 10px 0; }
 details p.sub { color: var(--ink); font-weight: 600; margin-bottom: 0; }
+.data-intro { margin-top: 0; border-top: 0; padding-top: 0; }
+.data-intro.pre-load > summary { display: none; }
+.data-intro > summary { font-size: 14px; color: var(--ink-2); margin-bottom: 12px; }
+.data-intro p.lede { font-size: inherit; }
 pre { font: 400 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow-x: auto; margin: 10px 0; }
 .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 2px; background: var(--field); }
 .seg label { position: relative; min-width: 0; }
@@ -292,9 +296,12 @@ body.is-exporting .stage-col { pointer-events: none; opacity: 0.85; }
   <aside class="panel">
     <section class="block">
       <h2>Your data</h2>
+      <details id="dataIntro" class="data-intro pre-load" open>
+        <summary>About your files</summary>
       <p class="lede">Choose the Timeline file you exported from Google Maps on an iPhone or Android phone, or a list of places you wrote yourself.</p>
       <p class="lede"><strong>Your files stay on your device: the page reads them in your browser and never uploads them anywhere.</strong></p>
       <p class="hint">I have no plans of stealing your data (I can barely keep track of my own). It stays in your browser, so if it ever gets stolen, don’t send your lawyers after me.</p>
+      </details>
       <div class="row">
         <label class="btn primary" for="fileInput">Load my timeline</label>
         <input id="fileInput" type="file" hidden>
@@ -306,8 +313,9 @@ body.is-exporting .stage-col { pointer-events: none; opacity: 0.85; }
         <p class="sub">On an iPhone</p>
         <ol>
           <li>Open Google Maps and tap your profile picture</li>
-          <li>Tap Settings, then Location &amp; privacy (Personal content on older versions)</li>
-          <li>Tap Export Timeline data and save the file to Files</li>
+          <li>Tap Settings, then Location &amp; privacy (on some versions it’s Personal content)</li>
+          <li>Tap Export Timeline data</li>
+          <li>In the share sheet, tap Save to Files, pick a folder and tap Save</li>
         </ol>
         <p class="sub">On an Android phone</p>
         <ol>
@@ -315,7 +323,7 @@ body.is-exporting .stage-col { pointer-events: none; opacity: 0.85; }
           <li>Tap Location, then Location services, then Timeline</li>
           <li>Tap Export Timeline data and save the file</li>
         </ol>
-        <p>The file is usually called Timeline.json or location-history.json. It only covers days when Timeline was switched on.</p>
+        <p>On an iPhone the file is called location-history.json, and on Android it’s usually Timeline.json. It only covers days when Timeline was switched on.</p>
       </details>
       <details id="listHelp">
         <summary>No timeline data? No problem. Add custom trip</summary>
@@ -470,7 +478,7 @@ body.is-exporting .stage-col { pointer-events: none; opacity: 0.85; }
 
       <section class="block">
         <h2>Music</h2>
-        <p class="hint">The song plays with the preview and goes into the saved video. Drag the shaded part of the waveform to pick the bit you want.</p>
+        <p class="hint">The song plays with the preview and goes into the saved video. Drag the shaded part of the waveform to pick the bit you want, and press Play this part to hear it.</p>
         <input id="musicInput" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav" hidden>
         <div class="row" id="musicEmpty"><label class="btn" for="musicInput">Add a song</label></div>
         <div id="musicLoaded" hidden>
@@ -490,7 +498,8 @@ body.is-exporting .stage-col { pointer-events: none; opacity: 0.85; }
             <output id="fadeOutOut" for="fadeOutLen">3.0 s</output>
           </div>
           <div class="row" style="margin-top:14px">
-            <button id="musicPlay" class="btn" type="button">Play from the start</button>
+            <button id="musicPreview" class="btn" type="button" aria-pressed="false">Play this part</button>
+            <button id="musicPlay" class="btn" type="button">Play with the video</button>
             <label class="btn" for="musicInput">Change song</label>
             <button id="musicRemove" class="link-btn" type="button">Remove song</button>
           </div>
@@ -112548,6 +112557,12 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     const timeline = parsed.acts.length > 0;
     $$('[data-timeline]').forEach(el => { el.hidden = !timeline; });
     renderYearPick();
+    // Once a file is in, fold the intro and the help away so the settings are easier to reach.
+    const intro = $('#dataIntro');
+    intro.classList.remove('pre-load');
+    intro.open = false;
+    $('#exportHelp').open = false;
+    $('#listHelp').open = false;
     $('#needsData').hidden = false;
     $('#emptyState').hidden = true;
     $('#playBtn').disabled = false;
@@ -113153,6 +113168,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   /* ---------- music ---------- */
 
   let audioCtx = null, musicSrc = null;
+  let previewSrc = null, previewAt = 0, previewRaf = 0; // playing just the chosen part of the song
   const AC = window.AudioContext || window.webkitAudioContext;
   const getAudio = () => audioCtx || (audioCtx = new AC());
   const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -113192,6 +113208,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     try {
       const buffer = await decodeAudio(await f.arrayBuffer());
       stopMusic();
+      stopPreview();
       state.music = { name: f.name, buffer, duration: buffer.duration, start: 0, peaks: peaksOf(buffer, 320) };
       setStatus($('#musicStatus'), '');
       $('#musicEmpty').hidden = true;
@@ -113206,6 +113223,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   });
   $('#musicRemove').addEventListener('click', () => {
     stopMusic();
+    stopPreview();
     state.music = null;
     $('#musicLoaded').hidden = true;
     $('#musicEmpty').hidden = false;
@@ -113216,6 +113234,54 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     state.t = 0;
     play();
   });
+  $('#musicPreview').addEventListener('click', () => { if (previewSrc) stopPreview(); else startPreview(); });
+
+  // Plays the chosen part of the song with its fades, without the video.
+  function previewLength() {
+    const m = state.music;
+    if (!m) return 0;
+    const used = songUsed();
+    return used > 0 ? used : Math.max(0, m.duration - m.start);
+  }
+  function previewTime() {
+    return previewSrc ? Math.max(0, getAudio().currentTime - previewAt) : null;
+  }
+  function startPreview() {
+    stopPreview();
+    const m = state.music, used = previewLength();
+    if (!m || used <= 0) return;
+    if (state.playing) pause();
+    const ctx = getAudio();
+    if (ctx.state === 'suspended') ctx.resume();
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = m.buffer;
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    const at = ctx.currentTime + 0.03;
+    scheduleGain(gain.gain, 0, used, at);
+    src.start(at, m.start, used);
+    src.onended = () => { if (previewSrc === src) stopPreview(); };
+    previewSrc = src;
+    previewAt = at;
+    const b = $('#musicPreview');
+    b.textContent = 'Stop';
+    b.setAttribute('aria-pressed', 'true');
+    const loop = () => { if (!previewSrc) return; drawWave(); previewRaf = requestAnimationFrame(loop); };
+    previewRaf = requestAnimationFrame(loop);
+  }
+  function stopPreview() {
+    cancelAnimationFrame(previewRaf);
+    const src = previewSrc;
+    previewSrc = null;
+    if (src) {
+      src.onended = null;
+      try { src.stop(); } catch (e) { /* already stopped */ }
+      src.disconnect();
+    }
+    const b = $('#musicPreview');
+    if (b) { b.textContent = 'Play this part'; b.setAttribute('aria-pressed', 'false'); }
+    if (state.music) drawWave();
+  }
 
   function updateMusicUI() {
     const m = state.music;
@@ -113239,7 +113305,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     updateMusicUI();
   }
   $('#musicStart').addEventListener('input', e => setSongStart(+e.target.value));
-  $('#musicStart').addEventListener('change', () => { if (state.playing) startMusic(state.t); });
+  $('#musicStart').addEventListener('change', () => { if (state.playing) startMusic(state.t); else if (previewSrc) startPreview(); });
 
   const wave = $('#wave');
   function drawWave() {
@@ -113264,8 +113330,9 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     x.globalAlpha = 1;
     x.strokeStyle = accent; x.lineWidth = 2;
     x.strokeRect(xa + 1, 1, Math.max(2, xb - xa - 2), h - 2);
-    if (state.playing) {
-      const ph = ((m.start + state.t) / m.duration) * w;
+    const pt = state.playing ? state.t : previewTime();
+    if (pt !== null) {
+      const ph = ((m.start + pt) / m.duration) * w;
       if (ph <= xb) { x.fillStyle = ink; x.fillRect(ph - 1, 0, 2, h); }
     }
   }
@@ -113291,6 +113358,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     drag = null;
     wave.style.cursor = '';
     if (state.playing) startMusic(state.t);
+    else if (previewSrc) startPreview();
   };
   wave.addEventListener('pointerup', endDrag);
   wave.addEventListener('pointercancel', endDrag);
@@ -113317,6 +113385,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     for (const x of marks) if (x > t) param.linearRampToValueAtTime(gainAt(x, used), at + (x - t));
   }
   function startMusic(t) {
+    stopPreview();
     stopMusic();
     const m = state.music, used = songUsed();
     if (!m || t >= used) return;
@@ -113344,6 +113413,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       $(range).disabled = !state.fade[key];
       $(out).textContent = (+$(range).value).toFixed(1) + ' s';
       if (state.playing) startMusic(state.t);
+      else if (previewSrc) startPreview();
     };
     $(box).addEventListener('change', sync);
     $(range).addEventListener('input', sync);

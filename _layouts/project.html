@@ -1,0 +1,57 @@
+---
+layout: default
+---
+{% comment %} One project's page. The button only appears once the tool's files are in the repo (or the project points somewhere external). {% endcomment %}
+{% assign live_link = nil %}
+{% if page.external_url %}
+  {% assign live_link = page.external_url %}
+{% elsif page.app %}
+  {% assign app_file = page.app | append: 'index.html' %}
+  {% assign app_found = site.static_files | where: "path", app_file | first %}
+  {% if app_found %}{% assign live_link = page.app %}{% endif %}
+{% endif %}
+{% assign img_found = nil %}
+{% if page.image %}{% assign img_found = site.static_files | where: "path", page.image | first %}{% endif %}
+
+<article class="project-page">
+  <a class="project-back" href="/projects/">&lsaquo; Back to Projects</a>
+
+  {% if img_found %}
+    <img class="project-hero" src="{{ page.image }}" alt="{{ page.title }}">
+  {% else %}
+    <div class="project-hero project-placeholder" aria-hidden="true"><i class="fas fa-image"></i></div>
+  {% endif %}
+
+  <div class="project-head">
+    <h1 class="project-title">{{ page.title }}</h1>
+    {% if live_link %}
+      <a class="button primary small" href="{{ live_link }}">Try it out</a>
+    {% else %}
+      <span class="project-soon">Coming soon</span>
+    {% endif %}
+  </div>
+  <div class="project-meta">
+    <span class="blog-meta">{{ page.date | date: "%b %d, %Y" }}</span>
+    {% for tag in page.tags %}<span class="pill">{{ tag }}</span>{% endfor %}
+  </div>
+
+  <div class="project-body">
+    {{ content }}
+  </div>
+</article>
+
+<style>
+  .project-page { max-width: 46em; margin: 0 auto; text-align: left; }
+  .project-back { font-size: 0.9em; }
+  .project-hero { display: block; width: 100%; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: 10px; margin: 1em 0 1.5em; background: #eef1f0; }
+  .project-placeholder { display: flex; align-items: center; justify-content: center; color: #9bb; font-size: 2.5em; }
+  .project-head { display: flex; justify-content: space-between; align-items: center; gap: 1em; flex-wrap: wrap; }
+  .project-title { margin: 0; color: #777; text-decoration: underline; }
+  .project-head .button { min-width: 0; }
+  .project-soon { font-size: 0.9em; color: #999; }
+  .project-meta { display: flex; align-items: center; gap: 0.5em; flex-wrap: wrap; margin: 0.6em 0 1.8em; }
+  .project-meta .pill { margin-left: 0; cursor: default; }
+  .project-meta .pill:hover { background: #eee; color: #444; }
+  .project-body p { margin: 0 0 1.2em; line-height: 1.7; }
+  .project-body img { max-width: 100%; border-radius: 8px; }
+</style>
