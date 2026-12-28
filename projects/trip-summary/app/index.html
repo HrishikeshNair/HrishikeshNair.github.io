@@ -274,7 +274,7 @@ body.is-exporting .stage-col { pointer-events: none; opacity: 0.85; }
         <button id="bigPlay" class="big-play" type="button" aria-label="Play the preview" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L7.5 3.64A1 1 0 0 0 6 4.5z"/></svg></button>
         <button id="shareOverlay" class="share-pill" type="button" hidden>Share your summary</button>
         <div id="emptyState" class="empty">
-          <p>“My New Year’s resolution is to travel more.” Well, well, well, let’s find out.</p>
+          <p>“My New Year’s resolution is to travel more.”<br><em>Well, well, well, let’s find out.</em></p>
           <label class="btn primary" for="fileInput">Load my timeline</label>
           <div class="empty-links">
             <button type="button" class="link-btn" data-open="exportHelp">Where do I get my timeline data?</button>
@@ -112421,9 +112421,11 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     raf = requestAnimationFrame(tick);
   }
   const clock = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
+  var scrubbing = false, musicJumpAt = 0, musicJumpTimer = 0; // var: safe even if syncTransport runs earlier
   function syncTransport() {
     const tot = scene ? scene.tl.total : 0;
-    $('#scrub').value = String(tot ? Math.round((state.t / tot) * 1000) : 0);
+    // while someone is dragging the bar, leave the thumb where their finger or mouse is
+    if (!scrubbing) $('#scrub').value = String(tot ? Math.round((state.t / tot) * 1000) : 0);
     $('#clock').textContent = hasData() ? clock(state.t) + ' / ' + clock(tot) : '0:00.0 / 0:00.0';
     const pb = $('#playBtn');
     pb.setAttribute('aria-label', state.playing ? 'Pause' : 'Play');
@@ -112433,12 +112435,30 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   }
   $('#playBtn').addEventListener('click', () => (state.playing ? pause() : play()));
   $('#bigPlay').addEventListener('click', play);
+  // Moves the song to the video's new spot, at most about six times a second while dragging
+  // so it doesn't stutter, and once more after the last move.
+  function jumpMusic() {
+    clearTimeout(musicJumpTimer);
+    const wait = 150 - (performance.now() - musicJumpAt);
+    if (wait > 0) { musicJumpTimer = setTimeout(jumpMusic, wait); return; }
+    musicJumpAt = performance.now();
+    if (state.playing) startMusic(state.t);
+  }
+  // Dragging the bar moves the video (and, while it plays, the song) to that point.
   $('#scrub').addEventListener('input', e => {
+    const v = +e.target.value; // read it before anything redraws the bar
     if (!scene) return;
-    pause();
+    scrubbing = true;
     $('#bigPlay').hidden = true;
-    state.t = (+e.target.value / 1000) * scene.tl.total;
+    state.t = Math.min(scene.tl.total, (v / 1000) * scene.tl.total);
+    if (state.playing) { lastTs = performance.now(); jumpMusic(); }
     drawNow();
+  });
+  $('#scrub').addEventListener('change', () => {
+    scrubbing = false;
+    clearTimeout(musicJumpTimer);
+    if (state.playing) { musicJumpAt = performance.now(); startMusic(state.t); }
+    syncTransport();
   });
   document.addEventListener('keydown', e => {
     if (e.code !== 'Space' || !hasData() || e.target.closest('input, textarea, select, button, summary, canvas')) return;
