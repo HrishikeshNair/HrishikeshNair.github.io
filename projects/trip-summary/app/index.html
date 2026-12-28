@@ -478,7 +478,7 @@ body.is-exporting .stage-col { pointer-events: none; opacity: 0.85; }
 
       <section class="block">
         <h2>Music</h2>
-        <p class="hint">The song plays with the preview and goes into the saved video. Drag the shaded part of the waveform to pick the bit you want, and press Play this part to hear it.</p>
+        <p class="hint">The song plays with the preview and goes into the saved video. Drag the shaded part of the waveform to pick the bit you want, and click anywhere inside it to listen from that point.</p>
         <input id="musicInput" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav" hidden>
         <div class="row" id="musicEmpty"><label class="btn" for="musicInput">Add a song</label></div>
         <div id="musicLoaded" hidden>
@@ -113246,10 +113246,11 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   function previewTime() {
     return previewSrc ? Math.max(0, getAudio().currentTime - previewAt) : null;
   }
-  function startPreview() {
+  function startPreview(from) {
     stopPreview();
     const m = state.music, used = previewLength();
     if (!m || used <= 0) return;
+    from = clamp(from || 0, 0, Math.max(0, used - 0.05));
     if (state.playing) pause();
     const ctx = getAudio();
     if (ctx.state === 'suspended') ctx.resume();
@@ -113258,11 +113259,11 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     src.connect(gain);
     gain.connect(ctx.destination);
     const at = ctx.currentTime + 0.03;
-    scheduleGain(gain.gain, 0, used, at);
-    src.start(at, m.start, used);
+    scheduleGain(gain.gain, from, used, at);
+    src.start(at, m.start + from, used - from);
     src.onended = () => { if (previewSrc === src) stopPreview(); };
     previewSrc = src;
-    previewAt = at;
+    previewAt = at - from;
     const b = $('#musicPreview');
     b.textContent = 'Stop';
     b.setAttribute('aria-pressed', 'true');
@@ -113337,26 +113338,46 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     }
   }
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => drawWave()).observe(wave);
+  // Dragging moves the chosen part. A click inside it (no drag) listens from that point;
+  // a click outside it moves the chosen part there, as before.
   let drag = null;
   wave.addEventListener('pointerdown', e => {
     const m = state.music;
     if (!m) return;
     const r = wave.getBoundingClientRect(), at = ((e.clientX - r.left) / r.width) * m.duration;
     const len = Math.min(m.duration, videoLength());
-    drag = { offset: at >= m.start && at <= m.start + len ? at - m.start : len / 2 };
-    setSongStart(at - drag.offset);
+    const inside = at >= m.start && at <= m.start + len;
+    drag = { offset: inside ? at - m.start : len / 2, x: e.clientX, inside, moved: !inside };
+    if (!inside) setSongStart(at - drag.offset);
     wave.setPointerCapture(e.pointerId);
-    wave.style.cursor = 'grabbing';
   });
   wave.addEventListener('pointermove', e => {
     if (!drag) return;
+    if (!drag.moved && Math.abs(e.clientX - drag.x) < 4) return; // still a click, not a drag
+    drag.moved = true;
+    wave.style.cursor = 'grabbing';
     const r = wave.getBoundingClientRect();
     setSongStart(((e.clientX - r.left) / r.width) * state.music.duration - drag.offset);
   });
-  const endDrag = () => {
+  function listenFrom(offset) {
+    const used = previewLength();
+    if (!state.music || used <= 0) return;
+    const t = clamp(offset, 0, Math.max(0, used - 0.1));
+    if (state.playing) {
+      // the video is playing, so move the video and the song together
+      state.t = Math.min(t, scene.tl.total);
+      startMusic(state.t);
+      drawNow();
+    } else {
+      startPreview(t);
+    }
+  }
+  const endDrag = e => {
     if (!drag) return;
+    const d = drag;
     drag = null;
     wave.style.cursor = '';
+    if (!d.moved && d.inside && e && e.type === 'pointerup') { listenFrom(d.offset); return; }
     if (state.playing) startMusic(state.t);
     else if (previewSrc) startPreview();
   };
@@ -113413,7 +113434,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       $(range).disabled = !state.fade[key];
       $(out).textContent = (+$(range).value).toFixed(1) + ' s';
       if (state.playing) startMusic(state.t);
-      else if (previewSrc) startPreview();
+      else if (previewSrc) startPreview(previewTime());
     };
     $(box).addEventListener('change', sync);
     $(range).addEventListener('input', sync);
