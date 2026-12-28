@@ -2,6 +2,7 @@ title: Hrishikesh Nair
 description: Personal site
 url: "https://hrishikeshnair.github.io"
 baseurl: ""   # Must be empty for user site
+timezone: Asia/Kolkata
 
 collections:
   projects:
