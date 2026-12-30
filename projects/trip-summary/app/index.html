@@ -145,7 +145,8 @@ pre { font: 400 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; backgr
 .trip-around { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: -2px; padding-left: 6px; font-size: 13px; color: var(--ink-2); }
 .ride-toggle { font-size: 13px; padding: 0; }
 .ride-list { display: grid; gap: 6px; width: 100%; margin-top: 2px; }
-.ride-list .ride { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ride-note { flex-basis: 100%; color: var(--ink-2); font-size: 12px; margin-top: -2px; }
+.ride-list .ride { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 .ride-list .ride select { flex: none; }
 .trips[data-filter="plane"] > .trip:not([data-modes~="plane"]),
 .trips[data-filter="train"] > .trip:not([data-modes~="train"]),
@@ -110023,6 +110024,19 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     return null;
   }
 
+  // Google's transport guess for a piece of movement. It calls funiculars, cable cars and
+  // lakeside buses ferries now and then, and when it does it's never sure. So a ferry it's
+  // less than half sure of counts as a boat only if it was long and slow enough to be one
+  // (20 minutes or more, under 30 km/h on average, like a lake cruise); funiculars and
+  // cable cars are short and buses are faster, so otherwise it counts as road. Either
+  // way it stays listed as a ride you can change.
+  function guessedMode(type, prob, minutes, km) {
+    const m = normMode(type), p = num(prob);
+    if (m !== 'boat' || p == null || p >= 0.5) return { mode: m, unsure: null };
+    const kmh = minutes > 0 && km != null ? km / (minutes / 60) : null;
+    return minutes >= 20 && kmh != null && kmh <= 30 ? { mode: 'boat', unsure: null } : { mode: 'car', unsure: 'boat' };
+  }
+
   function normName(s) {
     return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -110041,7 +110055,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   };
   // Other names people type, mapped to the dataset's name and country.
   const ALIAS = {
-    'goa': ['Panaji', 'IN'], 'bali': ['Denpasar', 'ID'], 'kerala': ['Cochin', 'IN'], 'ladakh': ['Leh', 'IN'],
+    'marrakech': ['Marrakesh', 'MA'], 'goa': ['Panaji', 'IN'], 'bali': ['Denpasar', 'ID'], 'kerala': ['Cochin', 'IN'], 'ladakh': ['Leh', 'IN'],
     'kashmir': ['Srinagar', 'IN'], 'coorg': ['Madikeri', 'IN'], 'andaman': ['Port Blair', 'IN'],
     'andamans': ['Port Blair', 'IN'], 'andaman islands': ['Port Blair', 'IN'], 'sikkim': ['Gangtok', 'IN'],
     'bangalore': ['Bengaluru', 'IN'], 'bombay': ['Mumbai', 'IN'], 'madras': ['Chennai', 'IN'],
@@ -110340,9 +110354,10 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
         const ll = parseLL(tc.placeLocation ?? tc.location ?? null);
         if (ll && a) visits.push(visitFrom(a, b, ll));
       } else if (isObj(s.activity)) {
-        const ac = s.activity;
-        const type = isObj(ac.topCandidate) ? ac.topCandidate.type : ac.type;
-        if (a && b) acts.push({ t0: a.ms, t1: b.ms, day: a.day, shift: a.shift || 0, mode: normMode(type), dist: num(ac.distanceMeters), p0: parseLL(ac.start), p1: parseLL(ac.end) });
+        const ac = s.activity, tc = isObj(ac.topCandidate) ? ac.topCandidate : ac;
+        const dm = num(ac.distanceMeters);
+        const g = guessedMode(tc.type, tc.probability, a && b ? (b.ms - a.ms) / 60000 : null, dm != null ? dm / 1000 : null);
+        if (a && b) acts.push({ t0: a.ms, t1: b.ms, day: a.day, shift: a.shift || 0, mode: g.mode, unsure: g.unsure, dist: dm, p0: parseLL(ac.start), p1: parseLL(ac.end) });
       }
       if (Array.isArray(s.timelinePath)) {
         for (const pt of s.timelinePath) {
@@ -110383,7 +110398,12 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       } else if (isObj(o.activitySegment)) {
         const s = o.activitySegment, d = s.duration || {};
         const a = parseTime(d.startTimestamp ?? d.startTimestampMs), b = parseTime(d.endTimestamp ?? d.endTimestampMs);
-        if (a && b) acts.push({ t0: a.ms, t1: b.ms, day: a.day, shift: a.shift || 0, mode: normMode(s.activityType), dist: num(s.distance ?? (s.waypointPath || {}).distanceMeters), p0: parseLL(s.startLocation), p1: parseLL(s.endLocation) });
+        // old Takeout files give a confidence word, or a percentage per activity type
+        const top = Array.isArray(s.activities) && isObj(s.activities[0]) ? num(s.activities[0].probability) : null;
+        const prob = s.confidence === 'LOW' ? 0.3 : s.confidence === 'HIGH' ? 0.9 : top != null ? (top > 1 ? top / 100 : top) : null;
+        const dm = num(s.distance ?? (s.waypointPath || {}).distanceMeters);
+        const g = guessedMode(s.activityType, prob, a && b ? (b.ms - a.ms) / 60000 : null, dm != null ? dm / 1000 : null);
+        if (a && b) acts.push({ t0: a.ms, t1: b.ms, day: a.day, shift: a.shift || 0, mode: g.mode, unsure: g.unsure, dist: dm, p0: parseLL(s.startLocation), p1: parseLL(s.endLocation) });
       }
     }
     return finish({ kind: 'Google Takeout Timeline', visits, acts, hasDur: true });
@@ -110548,6 +110568,17 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       const day = en.date ? en.date.day : null;
       visits.push({ t0: t, t1: t, day0: day, day1: day, shift: 0, hasDur: false, place, label: en.name || null, mode: en.mode, order: i });
     });
+    // On a list where only some places have dates, the list order is the order you went,
+    // so an undated place gets a time just after the one before it (or just before the
+    // first dated one), and times never run backwards.
+    const firstDated = visits.findIndex(v => v.day0);
+    if (firstDated >= 0 && visits.some(v => !v.day0)) {
+      for (let i = firstDated - 1; i >= 0; i--) visits[i].t0 = visits[i].t1 = visits[i + 1].t0 - HOUR_MS;
+      for (let i = firstDated + 1; i < visits.length; i++) {
+        const prev = visits[i - 1].t0;
+        if (!visits[i].day0 || visits[i].t0 <= prev) visits[i].t0 = visits[i].t1 = prev + HOUR_MS;
+      }
+    }
     // A stop on a list lasts until the next one starts.
     for (let i = 0; i + 1 < visits.length; i++) {
       const next = visits[i + 1];
@@ -110819,21 +110850,68 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       s.key = c > 1 ? base + '#' + c : base;
     }
 
-    // Stops you added go in after the stop you chose, with the date you gave.
-    const addList = (opts.added || []).map(m => ({ m, at: () => m.after ? stays.findIndex(s => s.key === m.after) : -1 }))
-      .concat((opts.addedAt || []).map(x => ({ m: x.m, at: () => { let k = -1; stays.forEach((s, i) => { if (s.t1 <= x.t + 60000) k = i; }); return k; } })));
-    for (const { m, at: where } of addList) {
-      const at = where();
-      if (m.after && at < 0 && !opts.addedAt) continue; // the stop it follows isn't in these dates
-      const a = stays[at], b = stays[at + 1];
-      const t0 = a ? a.t1 : (stays[0] ? stays[0].t0 : Date.now());
-      const t1 = b ? Math.max(t0, b.t0) : t0 + DAY_MS;
-      const day = m.day || (a ? a.day1 || a.day0 : null);
+    // Stops you added go in by their date and an anchor: the moment the stop you chose to
+    // put it after ends (saved when you add it, so it's the same in every view). Among the
+    // gaps between stops that fit the date, the one holding the anchor wins; if the anchor
+    // is in the middle of a longer stay that covers the date, that stay splits there, so
+    // the trip goes there and back in order; otherwise the nearest gap that fits. A date
+    // in the middle of a stay with no gap that fits splits that stay too. The summary's
+    // numbers (opts.addedAt, from another view) use the same anchor, so they come out the
+    // same in every view.
+    const allDated = stays.length > 0 && stays.every(s => s.day0);
+    const placeAdded = (m, hintT) => {
+      let anchor = m.anchor != null ? m.anchor : null;
+      if (anchor == null && m.after) {
+        const s = stays.find(x => x.key === m.after);
+        if (s) anchor = s.t1;
+        else if (hintT == null) return; // the stop it follows isn't in these dates
+      }
+      if (anchor == null) anchor = hintT;
+      const inside = t => t == null ? -1 : stays.findIndex(s => s.t0 < t - 60000 && s.t1 > t + 60000);
+      const holds = (list, t) => list.find(i => (!stays[i] || stays[i].t1 <= t + 60000) && (!stays[i + 1] || stays[i + 1].t0 >= t - 60000));
+      const gapAt = i => (stays[i] ? stays[i].t1 : stays[0].t0);
+      let at = -1, tAt = null;
+      if (m.day && allDated) {
+        const d = m.day, fits = [];
+        for (let i = -1; i < stays.length; i++) {
+          const a = stays[i], b = stays[i + 1];
+          if ((!a || (a.day1 || a.day0) <= d) && (!b || b.day0 >= d)) fits.push(i);
+        }
+        const g = fits.length && anchor != null ? holds(fits, anchor) : undefined;
+        const k = inside(anchor);
+        if (g != null) at = g;
+        else if (k >= 0 && stays[k].day0 <= d && (stays[k].day1 || stays[k].day0) >= d) { at = k; tAt = anchor; }
+        else if (fits.length) at = anchor == null ? fits[0] : fits.reduce((best, i) => Math.abs(gapAt(i) - anchor) < Math.abs(gapAt(best) - anchor) ? i : best, fits[0]);
+        else {
+          const i = stays.findIndex(s => s.day0 < d && (s.day1 || s.day0) > d);
+          if (i >= 0) { at = i; tAt = Math.min(stays[i].t1 - HOUR_MS, Math.max(stays[i].t0 + HOUR_MS, dayMs(d))); }
+          else at = d < stays[0].day0 ? -1 : stays.length - 1;
+        }
+      } else if (anchor != null) {
+        const k = inside(anchor);
+        if (k >= 0) { at = k; tAt = anchor; } else stays.forEach((s, i) => { if (s.t1 <= anchor + 60000) at = i; });
+      }
+      const split = tAt != null;
       const label = group === 'country' ? null : m.label;
       const place = group === 'country' ? byCountry(m.place) : m.place;
-      stays.splice(at + 1, 0, { place, label, t0, t1, day0: day, day1: day, mode: m.mode || null, key: 'm' + m.id, manual: true,
-        longest: { d: 0, lat: place.lat, lng: place.lng } });
-    }
+      const stop = { place, label, mode: m.mode || null, key: 'm' + m.id, manual: true, longest: { d: 0, lat: place.lat, lng: place.lng } };
+      if (split) {
+        // the stay before the trip keeps its key; the part after gets one of its own
+        const s0 = stays[at], dayOf = m.day || dayAt(tAt, s0.shift);
+        const after = Object.assign({}, s0, { t0: tAt, day0: dayOf, key: s0.key + '~' + m.id });
+        Object.assign(s0, { t1: tAt, day1: dayOf });
+        Object.assign(stop, { t0: tAt, t1: tAt, day0: dayOf, day1: dayOf });
+        stays.splice(at + 1, 0, stop, after);
+        return;
+      }
+      const a = stays[at], b = stays[at + 1];
+      const t0 = a ? a.t1 : (b ? b.t0 : Date.now());
+      const day = m.day || (a ? a.day1 || a.day0 : b ? b.day0 : null);
+      Object.assign(stop, { t0, t1: b ? Math.max(t0, b.t0) : t0 + DAY_MS, day0: day, day1: day });
+      stays.splice(at + 1, 0, stop);
+    };
+    for (const m of opts.added || []) placeAdded(m, null);
+    for (const x of opts.addedAt || []) placeAdded(x.m, x.t);
 
     // 4. A stop under 12 hours with a flight in and a flight out is a layover, and a
     // visit flagged as a likely GPS error is left out too; you can show either. Hidden
@@ -110889,7 +110967,12 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       const km = straight ? gc : rec.total / 1000;
       let hops = 0;
       for (let j = a.ci1; j < b.ci0; j++) if (modeInto(cands[j], cands[j + 1]) === 'plane') hops++;
-      legs.push({ from: i - 1, to: i, gc, km, logged: !straight && rec.unlogged < 0.5 * rec.total, loggedKm: rec.logged / 1000,
+      // Boat rides on the way (a ferry crossing on a road trip, say) and ferries Google wasn't
+      // sure of, so the trip can show them and the summary counts each as what it was.
+      const ways = straight || mode === 'boat' ? [] : rec.rides
+        .filter(x => x.d >= 1000 && (modeOf(x.a) === 'boat' || x.a.unsure))
+        .map(x => ({ key: String(x.a.t0), km: x.d / 1000, mode: modeOf(x.a) || 'car', auto: x.a.mode || 'car', unsure: x.a.unsure || null, where: rideWhere(x.a), day: x.a.day }));
+      legs.push({ ways, from: i - 1, to: i, gc, km, logged: !straight && rec.unlogged < 0.5 * rec.total, loggedKm: rec.logged / 1000,
         months: straight ? null : rec.months, mode, deg: gc / R_KM / RAD, flights: mode === 'plane' ? Math.max(1, hops) : 0 });
     }
 
@@ -110921,11 +111004,11 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       s.localKm = opts.localKm ? p.total / 1000 : 0;
       s.localByMode = opts.localKm ? Object.assign({}, p.byMode, p.unlogged ? { car: (p.byMode.car || 0) + p.unlogged } : null) : {};
       s.localMonths = opts.localKm ? p.months : {};
-      // Plane, train and boat rides during the stop, each with the mode Google gave it,
-      // so you can correct one (Google calls funiculars ferries now and then)
+      // Plane, train and boat rides during the stop, each with the mode Google gave it, so
+      // you can correct one. Ferries Google wasn't sure of are listed too (as road).
       s.localRides = !opts.localKm ? [] : p.rides
-        .filter(x => x.d >= 1000 && (['plane', 'train', 'boat'].includes(x.a.mode) || actModes.has(String(x.a.t0))))
-        .map(x => ({ key: String(x.a.t0), km: x.d / 1000, mode: modeOf(x.a) || 'car', auto: x.a.mode || 'car', where: rideWhere(x.a), day: x.a.day }));
+        .filter(x => x.d >= 1000 && (['plane', 'train', 'boat'].includes(x.a.mode) || x.a.unsure || actModes.has(String(x.a.t0))))
+        .map(x => ({ key: String(x.a.t0), km: x.d / 1000, mode: modeOf(x.a) || 'car', auto: x.a.mode || 'car', unsure: x.a.unsure || null, where: rideWhere(x.a), day: x.a.day }));
     });
 
     // Days away, from the day you leave home to the day you get back. Needs dates.
@@ -110949,7 +111032,12 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     const routeKm = legs.reduce((a, l) => a + l.km, 0);
     const townKm = inc.reduce((a, s) => a + s.localKm, 0);
     const byMode = {};
-    for (const l of legs) byMode[l.mode] = (byMode[l.mode] || 0) + l.km;
+    for (const l of legs) {
+      // what a trip shows on the way counts as that; the rest of the trip as its own mode
+      let rest = l.km;
+      for (const w of l.ways || []) { const m = BREAKDOWN(w.mode); byMode[m] = (byMode[m] || 0) + w.km; rest -= w.km; }
+      byMode[l.mode] = (byMode[l.mode] || 0) + Math.max(0, rest);
+    }
     for (const s of inc) for (const m in s.localByMode) byMode[BREAKDOWN(m)] = (byMode[BREAKDOWN(m)] || 0) + s.localByMode[m] / 1000;
 
     // The month with the most distance: logged movement counts in the month it
@@ -112770,7 +112858,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       // lists them, each with its own mode to correct (road is left out, since nearly every
       // stop has some) and the filter can find them.
       const rides = i != null ? r.stays[i].localRides || [] : [];
-      li.dataset.modes = i != null && i > 0 ? r.legs[i - 1].mode : '';
+      li.dataset.modes = i != null && i > 0 ? [...new Set([r.legs[i - 1].mode, ...(r.legs[i - 1].ways || []).map(x => x.mode).filter(m => m !== 'car')])].join(' ') : '';
       li.dataset.around = [...new Set(rides.map(x => x.mode).filter(m => m !== 'car'))].join(' ');
 
       const num = el('button', 'trip-num', i != null ? String(i + 1) : '');
@@ -112792,23 +112880,23 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
         sub.append(sel);
       } else if (i === 0) sub.append(el('span', 'trip-start', 'Start'));
       sub.append(el('span', 'trip-meta', metaText(c, multi)));
-      // One line per stop ("Around town: 46 km by train and 3 km by boat"), and Change
-      // opens each ride with its date, where it ran and its own mode.
-      let aroundBox = null;
-      if (rides.length) {
+      // One line for the rides around town ("Around town: 46 km by train and 3 km by boat")
+      // and one for boats on the way here, each with Change, which opens every ride with
+      // its date, where it ran and its own mode.
+      const rideBox = (prefix, list0, openKey) => {
         const sum = {};
-        for (const x of rides) sum[x.mode] = (sum[x.mode] || 0) + x.km;
+        for (const x of list0) sum[x.mode] = (sum[x.mode] || 0) + x.km;
         const words = { plane: 'plane', train: 'train', car: 'road', boat: 'boat' };
         const box = el('div', 'trip-around');
-        box.append(el('span', null, 'Around town: ' + Object.entries(sum).map(([m, km]) => Math.max(1, Math.round(km)) + ' km by ' + words[m]).join(' and ')));
-        const open = state.openRides.has(c.key);
+        box.append(el('span', null, prefix + Object.entries(sum).map(([m, km]) => Math.max(1, Math.round(km)) + ' km by ' + words[m]).join(' and ')));
+        const open = state.openRides.has(openKey);
         const tog = el('button', 'link-btn ride-toggle', open ? 'Done' : 'Change');
-        tog.type = 'button'; tog.dataset.act = 'rides';
+        tog.type = 'button'; tog.dataset.act = 'rides'; tog.dataset.open = openKey;
         tog.setAttribute('aria-expanded', String(open));
         box.append(tog);
         if (open) {
           const list = el('div', 'ride-list');
-          for (const x of rides) {
+          for (const x of list0) {
             // "3 km on Jul 18, near Lucerne, by [Boat]"
             const when = x.day ? ' on ' + new Date(Core.dayMs(x.day)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
             const item = el('label', 'ride', Math.max(1, Math.round(x.km)) + ' km' + when + (x.where ? ', ' + x.where + ',' : '') + ' by');
@@ -112817,12 +112905,16 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
             for (const [v, t] of MODES) { const o = el('option', null, t); o.value = v; sel.append(o); }
             sel.value = x.mode;
             item.append(sel);
+            if (x.unsure) item.append(el('span', 'ride-note', 'Google guessed ' + x.unsure + ', but wasn’t sure'));
             list.append(item);
           }
           box.append(list);
         }
-        aroundBox = box;
-      }
+        return box;
+      };
+      const ways = i != null && i > 0 ? r.legs[i - 1].ways || [] : [];
+      const wayBox = ways.length ? rideBox('On the way here: ', ways, 'w:' + c.key) : null;
+      const aroundBox = rides.length ? rideBox('Around town: ', rides, c.key) : null;
       const nameBox = el('div', 'typed');
       const nameTick = tickButton();
       name.dataset.saved = c.name;
@@ -112831,7 +112923,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       if (state.justSaved === c.key) { flashTick(nameTick); state.justSaved = null; }
       body.append(nameBox, sub);
       li.append(num, body);
-      const placeAround = () => { if (aroundBox) li.append(aroundBox); }; // its own full-width line under the row
+      const placeAround = () => { if (wayBox) li.append(wayBox); if (aroundBox) li.append(aroundBox); }; // full-width lines under the row
 
       if (i != null && i > 0) {
         const tw = el('div', 'trip-time');
@@ -112892,12 +112984,14 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
         if (n && document.activeElement === n) n.blur();
         break;
       }
-      case 'rides':
-        if (state.openRides.has(key)) state.openRides.delete(key); else state.openRides.add(key);
+      case 'rides': {
+        const k = b.dataset.open || key;
+        if (state.openRides.has(k)) state.openRides.delete(k); else state.openRides.add(k);
         renderTrips();
         renderTripFilter();
         updateTripTimes();
         break;
+      }
       case 'remove':
         state.opts.added = state.opts.added.filter(m => 'm' + m.id !== key);
         rebuildRoute();
@@ -113024,7 +113118,23 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     $('#addDate').value = s ? s.day1 || s.day0 || '' : '';
   }
   $('#addAfter').addEventListener('change', () => { if (!addDateEdited) defaultAddDate(); });
-  $('#addDate').addEventListener('change', () => { addDateEdited = true; });
+  // The stop a date belongs after: the first gap it falls in, or the stay it's in the
+  // middle of (which then splits), matching where the route puts it.
+  function stopForDate(d) {
+    const st = state.route.stays;
+    if (!d || !st.length || !st.every(s => s.day0)) return null;
+    for (let i = 0; i < st.length; i++) {
+      const a = st[i], b = st[i + 1];
+      if ((a.day1 || a.day0) <= d && (!b || b.day0 >= d)) return a.key;
+      if (a.day0 < d && (a.day1 || a.day0) > d) return a.key;
+    }
+    return null;
+  }
+  $('#addDate').addEventListener('change', () => {
+    addDateEdited = true;
+    const key = stopForDate($('#addDate').value);
+    if (key && [...$('#addAfter').options].some(o => o.value === key)) $('#addAfter').value = key;
+  });
   $('#addBtn').addEventListener('click', () => {
     const text = $('#addPlace').value.trim(), shown = $('#addName').value.trim(), st = $('#addStatus');
     if (!text) { setStatus(st, 'Type a town, or coordinates like 48.86, 2.35.', true); return; }
@@ -113041,7 +113151,9 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       place = Object.assign({}, gaz.place(i));
     }
     addSeq++;
-    state.opts.added.push({ id: addSeq, after: $('#addAfter').value, place, label: shown || (m ? place.name : text), mode: $('#addMode').value, day: $('#addDate').value || null });
+    // the moment the chosen stop ends, which places the new one the same way in every view
+    const afterStop = state.route.stays.find(x => x.key === $('#addAfter').value);
+    state.opts.added.push({ id: addSeq, after: $('#addAfter').value, anchor: afterStop ? afterStop.t1 : null, place, label: shown || (m ? place.name : text), mode: $('#addMode').value, day: $('#addDate').value || null });
     $('#addPlace').value = ''; $('#addName').value = ''; addDateEdited = false;
     setStatus(st, 'Added ' + (shown || (m ? place.name : text)) + '.');
     rebuildRoute();
