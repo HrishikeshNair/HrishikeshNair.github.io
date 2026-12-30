@@ -1,0 +1,47 @@
+---
+layout: default
+title: "Reflections on 2026"
+tags: [life, travel, movies, photography]
+---
+
+<h1 style="text-align: center;">Reflections on 2026</h1>
+
+A few thoughts before we close out 2026
+
+## Checking one off the bucket list
+
+<!-- start -->
+A dream of mine since forever had been to watch a movie in 70mm IMAX. Given that there are only ~40 of these worldwide, and 0 in India, this was something I never thought I'd get to do anytime soon. When our lord and savior Nolan announced that he was bringing The Odyssey, to the big screen, shot entirely on IMAX film cameras, I knew this was it. The closest such theater to me was in Prague, so my friends and I began planning a Europe trip around it. That's when a couple of other theaters in the area started retrofitting their screens, reinforcing their projection booths, and adding extra cooling systems. This gave birth to the largest 70mm IMAX in Europe, Kinepolis Brussels in Belgium. However, we'd already applied for visas through Austria for proximity to Prague, and had to pivot our itinerary from eastern/central to western Europe to accommodate this change. This leads me directly on to my next topic, travel.
+
+## A year on the road
+
+2026 was one of my most traveled years, and Europe was just a small part of it. Momo in Dharamshala (with a failed audience with the Dalai Lama), Goa for the third year in a row, many, many road trips, and weddings all over the country all ended with me being away from home close to a third of the year.
+
+<!-- PLACEHOLDER: travel photos. This comment is invisible on the site, so it is safe to push as is.
+     Save the photos in images/blog/ and replace this comment with one line per photo:
+     <img src="/images/blog/FILENAME.jpg" alt="Short description" style="max-width: 100%; height: auto;">
+-->
+
+I'm not one for IG trends but they inspired me to check my own travel timeline and build a tool to do it.
+
+<!-- PLACEHOLDER: Trip Summary screenshot or summary picture. Invisible on the site.
+     Save it in images/blog/ and replace this comment with:
+     <img src="/images/blog/FILENAME.png" alt="My 2026 travel summary from Trip Summary" style="max-width: 320px; width: 100%; height: auto; display: block; margin: 0 auto;">
+     The summary picture is vertical (1080 x 1920), so the 320px limit keeps it from filling the whole page.
+-->
+
+## My phone is now just a phone (and an occasional doomscroll device)
+
+One of the main reasons I got a Google Pixel back in 2022 was that it had one of the best cameras of any smartphone out there at the time. Then, in late 2025, I finally caved and got myself a digital camera (a Fujifilm, to be more precise). The level of control I have with it far exceeds anything I could create with my smartphone. Why a Fujifilm? Fuji has spent years perfecting its color science, getting digital images about as close as they can get to the look of its old film stocks from decades prior. I read somewhere that Sony is to a graphing calculator what Fuji is to a paintbrush, and I can't phrase it any better. Their cameras have so many physical dials that help you slow down and think about what you're going to shoot before you actually do. Lately, my phone has almost always stayed in my pocket during trips. I realize that I haven't updated my photography page in quite some time, some of the pictures from my camera should make it onto the site next year when I get the time.
+
+## Doing some quick age math
+
+I turned 25 this year, which 21yo me would've called hella old, or some sort of intermediate crossing point into unc status (I still maintain that the official entry is at 30, but I'll probably keep pushing that back). I also remind myself that I'm not the only one going this way:
+
+- The youngest Millennials will turn 30 by the end of this year, which is kinda sad to think about
+    - Mostly because, that sets the stage for the oldest Zoomers to start entering their 30s
+- Another scary realization: the last of the 2000s kids will become adults by the end of next year
+
+## Closing out and mic drop
+
+If 2027 turns out anything like 2026, I'll count myself lucky. I've pushed myself to lock in and get this out before the year ends, so now I'll go and try enjoying the dying moments of 2026.
