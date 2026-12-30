@@ -111188,7 +111188,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   };
   const MODE_WORDS = { plane: 'by plane', train: 'by train', car: 'by road', boat: 'by boat' };
 
-  const COUNTER_LABEL = { distance: 'Distance travelled', countries: 'Countries', places: 'Cities', trips: 'Trips', flights: 'Flights', days: 'Days away' };
+  const COUNTER_LABEL = { distance: 'Distance traveled', countries: 'Countries', places: 'Cities', trips: 'Trips', flights: 'Flights', days: 'Days away' };
   const TILE_WORDS = { countries: ['country', 'countries'], places: ['city', 'cities'], trips: ['trip', 'trips'], flights: ['flight', 'flights'], days: ['day away', 'days away'] };
 
   // 3D vehicles, pre-rendered from 32 directions (8 x 4 cells of 160 px per vehicle,
@@ -112139,7 +112139,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
         const lift = (1 - r) * 16;
         ctx.globalAlpha = r;
         ctx.font = `500 ${34 * k}px ${UI}`; ctx.fillStyle = th.dim;
-        ctx.fillText('Distance travelled', M, y + 34 * k + lift);
+        ctx.fillText('Distance traveled', M, y + 34 * k + lift);
         const str = fmtInt(kmShown);
         let size = 214 * k;
         for (; size > 60; size -= 4) {
