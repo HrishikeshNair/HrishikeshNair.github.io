@@ -22,7 +22,7 @@ permalink: /blog/
   {% for post in site.posts %}
     <li class="blog-preview" data-tags="{{ post.tags | join: ' ' }}">
       <a href="{{ post.url }}">
-        <div class="title-row">
+        <div class="title-row" style="flex-direction: column; align-items: flex-start; gap: 0.2em;">
           <h2 class="blog-title">{{ post.title }}</h2>
           <span class="blog-meta">
             {{ post.date | date: "%b %d, %Y" }} &bull;
