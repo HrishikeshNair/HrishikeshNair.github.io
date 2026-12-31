@@ -48,3 +48,5 @@ I turned 25 this year, which 21yo me would've called hella old, or some sort of 
 ## Closing out and mic drop
 
 If 2027 turns out anything like 2026, I'll count myself lucky. I've pushed myself to lock in and get this out before the year ends, so now I'll go and try enjoying the dying moments of 2026.
+
+Fin.
