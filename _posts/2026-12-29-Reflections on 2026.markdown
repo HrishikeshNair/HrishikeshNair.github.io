@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Reflections on 2026"
-tags: [life, travel, movies, photography]
+tags: [life]
 ---
 
 <h1 style="text-align: center;">Reflections on 2026</h1>
@@ -13,22 +13,22 @@ A few thoughts before we close out 2026
 <!-- start -->
 A dream of mine since forever had been to watch a movie in 70mm IMAX. Given that there are only ~40 of these worldwide, and 0 in India, this was something I never thought I'd get to do anytime soon. When our lord and savior Nolan announced that he was bringing The Odyssey, to the big screen, shot entirely on IMAX film cameras, I knew this was it. The closest such theater to me was in Prague, so my friends and I began planning a Europe trip around it. That's when a couple of other theaters in the area started retrofitting their screens, reinforcing their projection booths, and adding extra cooling systems. This gave birth to the largest 70mm IMAX in Europe, Kinepolis Brussels in Belgium. However, we'd already applied for visas through Austria for proximity to Prague, and had to pivot our itinerary from eastern/central to western Europe to accommodate this change. This leads me directly on to my next topic, travel.
 
+<img src="/images/blog/Post4/IMAX.jpg" alt="The IMAX logo on the screen before the movie starts, with French and Dutch text underneath" style="max-width: 100%; height: auto; display: block; margin: 1.5em auto; border-radius: 8px;" loading="lazy">
+
 ## A year on the road
 
-2026 was one of my most traveled years, and Europe was just a small part of it. Momo in Dharamshala (with a failed audience with the Dalai Lama), Goa for the third year in a row, many, many road trips, and weddings all over the country all ended with me being away from home close to a third of the year.
+2026 was one of my most traveled years, and Europe was just a small part of it. Momo in Dharamshala (with a failed audience with the Dalai Lama), Goa for the third year in a row, many, many road trips, and weddings all over the country all ended with me being away from home for over a fifth of the year.
 
-<!-- PLACEHOLDER: travel photos. This comment is invisible on the site, so it is safe to push as is.
-     Save the photos in images/blog/ and replace this comment with one line per photo:
-     <img src="/images/blog/FILENAME.jpg" alt="Short description" style="max-width: 100%; height: auto;">
+<img src="/images/blog/Post4/Dalai%20Lama%20request.jpeg" alt="Email reply from the Dalai Lama's office saying he had already left Dharamshala" style="max-width: 320px; width: 100%; height: auto; display: block; margin: 1.5em auto; border-radius: 8px;" loading="lazy">
+
+<!-- PLACEHOLDER: more travel photos. This comment is invisible on the site, so it is safe to push as is.
+     Save the photos in images/blog/Post4/ and replace this comment with one line per photo:
+     <img src="/images/blog/Post4/FILENAME.jpg" alt="Short description" style="max-width: 100%; height: auto; display: block; margin: 1.5em auto; border-radius: 8px;" loading="lazy">
 -->
 
 I'm not one for IG trends but they inspired me to check my own travel timeline and build a tool to do it.
 
-<!-- PLACEHOLDER: Trip Summary screenshot or summary picture. Invisible on the site.
-     Save it in images/blog/ and replace this comment with:
-     <img src="/images/blog/FILENAME.png" alt="My 2026 travel summary from Trip Summary" style="max-width: 320px; width: 100%; height: auto; display: block; margin: 0 auto;">
-     The summary picture is vertical (1080 x 1920), so the 320px limit keeps it from filling the whole page.
--->
+<img src="/images/blog/Post4/Travel%20summary%202026.jpg" alt="Trip Summary for my 2026: 43,129 km, 4 countries, 25 cities and 75 days away" style="max-width: 320px; width: 100%; height: auto; display: block; margin: 1.5em auto; border-radius: 8px;" loading="lazy">
 
 ## My phone is now just a phone (and an occasional doomscroll device)
 
